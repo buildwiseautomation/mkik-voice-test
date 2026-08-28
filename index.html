@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8" />
+<title>Hangdiktálás demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 60px auto; padding: 0 20px; }
+  textarea { width: 100%; height: 100px; font-size: 16px; padding: 10px; box-sizing: border-box; }
+  button { font-size: 18px; padding: 12px 20px; margin-top: 12px; cursor: pointer; }
+  button.recording { background: #fde2e2; }
+  #status { color: #666; margin-top: 8px; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>Hangdiktálás — önálló teszt</h1>
+  <p>Kattints a mikrofonra, mondj egy magyar mondatot, kattints újra a leállításhoz.</p>
+  <textarea id="output" placeholder="Ide kerül a felismert szöveg..."></textarea>
+  <br />
+  <button id="mic">🎤 Diktálás indítása</button>
+  <div id="status"></div>
+
+  <script type="module">
+    import { VoiceWidget } from "./voice-widget.js";
+
+    const micBtn = document.getElementById("mic");
+    const output = document.getElementById("output");
+    const status = document.getElementById("status");
+
+    if (!VoiceWidget.isSupported()) {
+      micBtn.disabled = true;
+      status.textContent = "Ez a böngésző nem támogatja a hangrögzítést.";
+    }
+
+    let recording = false;
+
+    micBtn.addEventListener("click", async () => {
+      if (!recording) {
+        try {
+          await VoiceWidget.startRecording();
+          recording = true;
+          micBtn.textContent = "⏹ Felvétel leállítása";
+          micBtn.classList.add("recording");
+          status.textContent = "Felvétel folyamatban...";
+        } catch (err) {
+          status.textContent = "Nem sikerült elérni a mikrofont: " + err.message;
+        }
+      } else {
+        recording = false;
+        micBtn.disabled = true;
+        micBtn.textContent = "Feldolgozás...";
+        micBtn.classList.remove("recording");
+        try {
+          const text = await VoiceWidget.stopAndTranscribe((pct) => {
+            status.textContent = `Hangfelismerő modell letöltése (egyszeri): ${pct}%`;
+          });
+          output.value = text;
+          status.textContent = "Kész.";
+        } catch (err) {
+          status.textContent = "Hiba a felismerés közben: " + err.message;
+        } finally {
+          micBtn.disabled = false;
+          micBtn.textContent = "🎤 Diktálás indítása";
+        }
+      }
+    });
+  </script>
+</body>
+</html>
