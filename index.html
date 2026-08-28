@@ -50,9 +50,7 @@
         micBtn.textContent = "Feldolgozás...";
         micBtn.classList.remove("recording");
         try {
-          const text = await VoiceWidget.stopAndTranscribe((pct) => {
-            status.textContent = `Hangfelismerő modell letöltése (egyszeri): ${pct}%`;
-          });
+          const text = await VoiceWidget.stopAndTranscribe();
           output.value = text;
           status.textContent = "Kész.";
         } catch (err) {
