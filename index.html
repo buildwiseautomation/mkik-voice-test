@@ -19,46 +19,55 @@
   <button id="mic">🎤 Diktálás indítása</button>
   <div id="status"></div>
 
-  <script type="module">
-    import { VoiceWidget } from "./voice-widget.js";
-
-    const micBtn = document.getElementById("mic");
-    const output = document.getElementById("output");
-    const status = document.getElementById("status");
+  <script src="voice-widget.js"></script>
+  <script>
+    var micBtn = document.getElementById("mic");
+    var output = document.getElementById("output");
+    var status = document.getElementById("status");
 
     if (!VoiceWidget.isSupported()) {
       micBtn.disabled = true;
       status.textContent = "Ez a böngésző nem támogatja a hangrögzítést.";
     }
 
-    let recording = false;
+    var recording = false;
 
-    micBtn.addEventListener("click", async () => {
+    function onUnexpectedEnd() {
+      recording = false;
+      micBtn.classList.remove("recording");
+      micBtn.textContent = "🎤 Diktálás indítása";
+      status.textContent = "A felvétel magától leállt (csend). Próbáld újra.";
+    }
+
+    micBtn.addEventListener("click", function () {
       if (!recording) {
-        try {
-          await VoiceWidget.startRecording();
-          recording = true;
-          micBtn.textContent = "⏹ Felvétel leállítása";
-          micBtn.classList.add("recording");
-          status.textContent = "Felvétel folyamatban...";
-        } catch (err) {
-          status.textContent = "Nem sikerült elérni a mikrofont: " + err.message;
-        }
+        VoiceWidget.startRecording(onUnexpectedEnd)
+          .then(function () {
+            recording = true;
+            micBtn.textContent = "⏹ Felvétel leállítása";
+            micBtn.classList.add("recording");
+            status.textContent = "Felvétel folyamatban...";
+          })
+          .catch(function (err) {
+            status.textContent = "Nem sikerült elérni a mikrofont: " + err.message;
+          });
       } else {
         recording = false;
         micBtn.disabled = true;
         micBtn.textContent = "Feldolgozás...";
         micBtn.classList.remove("recording");
-        try {
-          const text = await VoiceWidget.stopAndTranscribe();
-          output.value = text;
-          status.textContent = "Kész.";
-        } catch (err) {
-          status.textContent = "Hiba a felismerés közben: " + err.message;
-        } finally {
-          micBtn.disabled = false;
-          micBtn.textContent = "🎤 Diktálás indítása";
-        }
+        VoiceWidget.stopAndTranscribe()
+          .then(function (text) {
+            output.value = text;
+            status.textContent = "Kész.";
+          })
+          .catch(function (err) {
+            status.textContent = "Hiba a felismerés közben: " + err.message;
+          })
+          .then(function () {
+            micBtn.disabled = false;
+            micBtn.textContent = "🎤 Diktálás indítása";
+          });
       }
     });
   </script>
